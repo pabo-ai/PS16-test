@@ -71,7 +71,8 @@ def note(m, v, kind, dur):
         lv = lambda y: y/np.sqrt((y[2000:40000]**2).mean())
         x = lv(a) if v < .6 else lv(b)                               # played softer or harder, never mixed
     x = pad(speed(x, s), dur); return v*x/np.sqrt((x[2000:40000]**2).mean())
-CH = {'Cm9': [(48, .8), (58, .5), (62, .55), (63, .45), (67, .75)], 'Fm9': [(41, .8), (56, .5), (60, .55), (63, .45), (67, .75)]}
+CH = {'Cm9': [(48, .8), (58, .5), (62, .55), (63, .45), (67, .75)], 'Fm9': [(41, .8), (56, .5), (60, .55), (63, .45), (67, .75)],
+      'Abmaj9': [(44, .8), (55, .5), (58, .55), (60, .45), (63, .75)], 'G7b9': [(43, .8), (53, .5), (59, .55), (62, .45), (68, .75)]}
 def chord(name, kind, hard=False, dur=3.4, tr=0):
     x = np.zeros(int(dur*SR)); at = 0
     for m, v in CH[name]:
@@ -99,5 +100,6 @@ if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     made = {'snare-a': snare_a(), 'snare-b': snare_b(), 'snare-c': snare_c(), 'snare-d': snare_d()}
     for k, f in (('a', keys_a), ('b', keys_b), ('c', keys_c)):
-        for c in CH: made[f'keys-{k}-{c.lower()}'] = f(c)
+        for c in ('Cm9', 'Fm9'): made[f'keys-{k}-{c.lower()}'] = f(c)
+    for c in ('Abmaj9', 'G7b9'): made[f'keys-b-{c.lower()}'] = keys_b(c)
     for k, x in made.items(): wavfile.write(f'{OUT}/{k}.wav', SR, np.round(x*32767).astype(np.int16))
