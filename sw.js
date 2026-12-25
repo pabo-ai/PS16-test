@@ -1,5 +1,5 @@
 // Keep large, optional stem models across shell upgrades.
-const C='ps8test-v84', M='ps8test-stems';
+const C='ps8test-v85', M='ps8test-stems';
 const SHELL=['./library-worker.js','./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./packs/packs.json','./vendor/lame.min.js'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(C).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));
