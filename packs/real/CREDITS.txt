@@ -1,0 +1,13 @@
+Snares A-D: recordings released under CC0 by Karoryfer (Big Rusty Drums,
+Swirly Drums) and Versilian Studios (Versilian Community Sample Library).
+
+Keys A and B: based on jRhodes3d by Jeffrey Learman, a 1977 Rhodes Mark I.
+https://github.com/sfzinstruments/jlearman.jRhodes3d
+CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+
+Keys C: based on Wurlitzer EP200 by Greg Sullivan.
+https://github.com/sfzinstruments/GregSullivan.E-Pianos
+CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
+
+All were edited: combined into chords, tuned, filtered, saturated, shortened.
+See tools/make_real.py.
