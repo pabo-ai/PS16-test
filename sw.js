@@ -1,5 +1,5 @@
 // Keep large, optional stem models across shell upgrades.
-const C='ps8-v73', M='ps8-stems';
+const C='ps8test-v73', M='ps8test-stems';
 const SHELL=['./library-worker.js','./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png','./packs/packs.json','./vendor/lame.min.js'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(C).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));
@@ -7,7 +7,7 @@ self.addEventListener('install',event=>{
 self.addEventListener('activate',event=>{
  event.waitUntil((async()=>{
   const names=await caches.keys();
-  await Promise.all(names.filter(key=>/^ps8-v[0-9]+$/.test(key)&&key!==C).map(key=>caches.delete(key)));
+  await Promise.all(names.filter(key=>/^ps8test-v[0-9]+$/.test(key)&&key!==C).map(key=>caches.delete(key)));
   await self.clients.claim();
  })());
 });

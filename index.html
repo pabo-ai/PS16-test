@@ -2138,7 +2138,7 @@ html:not(.dk) #sq.wide #sqG .sc b.on.lo{background:#dc8976}
 </div></div>
 <section id="nb" hidden aria-label="Project">
  <div class="in">
-  <div class="eh"><h2>Project <small class="build">v72 · STABILITY</small></h2><button class="tb light nl" id="nbX">CLOSE</button></div>
+  <div class="eh"><h2>Project <small class="build">v72 · TEST</small></h2><button class="tb light nl" id="nbX">CLOSE</button></div>
   <button id="settingsBtn" class="tb nl">SETTINGS</button><div class="ab pjCur"><span>NOW EDITING</span><b id="pjName">UNSAVED BEAT</b></div>
   <div class="pjRow" id="pjBtns"><button class="tb rec nl" id="pjSave">SAVE</button><button class="tb nl" id="pjSaveAs">SAVE AS NEW</button></div>
   <h3 class="pjH">EXPORT AUDIO</h3>
@@ -2360,7 +2360,7 @@ ctx.addEventListener('statechange',()=>{
 /* ---------- storage (per-device convenience) ---------- */
 let idb=null;
 
-const idbOpen=()=>new Promise(r=>{try{const q=indexedDB.open(demoSession?'ps16-private-demo':'pocket-sampler',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const idbOpen=()=>new Promise(r=>{try{const q=indexedDB.open(demoSession?'ps16-private-demo':'pocket-sampler-test',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
 const put=(k,v)=>{if(!idb)return;try{idb.transaction('kv','readwrite').objectStore('kv').put(v,k)}catch(e){}};
 const get=k=>new Promise(r=>{if(!idb)return r(undefined);try{const q=idb.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(undefined)}catch(e){r(undefined)}});
 const padT=[];let seqT;
