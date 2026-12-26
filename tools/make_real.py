@@ -5,7 +5,8 @@ Sources
   hh_vc_*  the same library, Hi-Hat Cymbal: HitC v3, HitO          CC0
   hh_sw_*  Karoryfer Swirly Drums: tight vl9, half vl7             CC0
   hh_rc_*  Karoryfer Big Rusty Drums: cl_brush/oh vl5              CC0
-  vs_*  VS Chamber Orchestra: Community Edition, flute susvib C4   CC0
+  vs_*  VS Chamber Orchestra: Community Edition, flute, celli,
+           violas, tenor trombone, trumpet (its octave names are one low) CC0
   rh_*  jRhodes3d by Jeffrey Learman (1977 Rhodes Mark I)          CC BY 4.0"""
 import sys, os
 import numpy as np
@@ -79,8 +80,22 @@ def flute(dur=2.6):                  # one breath with vibrato (sounds C5), as i
     x = wow(tape(unit(x), .7, .05)); x = wet(peak(peak(x, 700, 1.5, .8), 3200, -2, .8), .12)
     return finish(gate(x, 1.7, .45), dur, 220, 6000, .4)
 
+def tuned(name, m, to, dur): return unit(speed(pad(load(f'{name}_{m:03d}'), dur+.5), to-m))[:int(dur*SR)]
+def strings(dur=1.1):                # low, dark C minor stab: celli and violas, short bow
+    x = np.zeros(int(dur*SR))
+    for n, m, to, v in (('vs_cello', 36, 36, 1), ('vs_cello', 43, 43, .8), ('vs_viola', 48, 48, .7), ('vs_viola', 50, 51, .75), ('vs_viola', 55, 55, .6), ('vs_cellosp', 36, 36, .6), ('vs_violasp', 48, 48, .5)):
+        y = tuned(n, m, to, dur); x[:len(y)] += v*y
+    x = squash(unit(x), .25, 120); x = wow(tape(unit(x), 1.6, .1), .0003); x = unit(x)+.2*sampler(unit(x), lo=5000)
+    x = peak(peak(x, 260, 2, .9), 2600, -2, .8); return finish(wet(gate(x, .3, .16), .12), dur, 55, 4800, .15)
+def horns(dur=.9):                   # C minor hit: two trombones, two trumpets, sampled hot
+    x = np.zeros(int(dur*SR))
+    for n, m, to, v in (('vs_tbn', 46, 48, 1), ('vs_tbn', 53, 55, .9), ('vs_tpt', 63, 60, .65), ('vs_tpt', 63, 63, .6), ('vs_tpt', 65, 67, .5)):
+        y = tuned(n, m, to, dur); x[:len(y)] += v*y
+    x = squash(unit(x), .3, 90); x = tape(unit(x), 2.4, .14); x = unit(x)+.4*sampler(unit(x), lo=8000)
+    x = peak(peak(x, 420, 2, .9), 1900, 1.5, .9); return finish(wet(gate(x, .26, .12), .1), dur, 95, 7000, .12, hot=1.5)
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    made = {'snare': snare(), 'snare-soft': snare(False), **{k: hat(*v) for k, v in HATS.items()}, 'flute': flute()}
+    made = {'snare': snare(), 'snare-soft': snare(False), **{k: hat(*v) for k, v in HATS.items()}, 'flute': flute(), 'strings': strings(), 'horns': horns()}
     for c in CH: made[f'keys-{c.lower()}'] = keys(c)
     for k, x in made.items(): wavfile.write(f'{OUT}/{k}.wav', SR, np.round(x*32767).astype(np.int16))
