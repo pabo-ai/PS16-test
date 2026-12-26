@@ -5,6 +5,7 @@ Sources
   hh_vc_*  the same library, Hi-Hat Cymbal: HitC v3, HitO          CC0
   hh_sw_*  Karoryfer Swirly Drums: tight vl9, half vl7             CC0
   hh_rc_*  Karoryfer Big Rusty Drums: cl_brush/oh vl5              CC0
+  vs_*  VS Chamber Orchestra: Community Edition, flute susvib C4   CC0
   rh_*  jRhodes3d by Jeffrey Learman (1977 Rhodes Mark I)          CC BY 4.0"""
 import sys, os
 import numpy as np
@@ -73,8 +74,13 @@ def keys(c):                         # as if chopped from a record: played high,
     x = unit(x)+.0025*bp(h, 300, 6000)+.10*bp(cr, 900, 6000)
     return finish(x, 3.4, 60, 7000, .5)
 
+def flute(dur=2.6):                  # one breath with vibrato (sounds C5), as if lifted from a record
+    x = squash(unit(speed(pad(load('vs_flute'), dur+.4), 0)), .05, 160); x = bp(x, 260, order=2)
+    x = wow(tape(unit(x), .7, .05)); x = wet(peak(peak(x, 700, 1.5, .8), 3200, -2, .8), .12)
+    return finish(gate(x, 1.7, .45), dur, 220, 6000, .4)
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    made = {'snare': snare(), 'snare-soft': snare(False), **{k: hat(*v) for k, v in HATS.items()}}
+    made = {'snare': snare(), 'snare-soft': snare(False), **{k: hat(*v) for k, v in HATS.items()}, 'flute': flute()}
     for c in CH: made[f'keys-{c.lower()}'] = keys(c)
     for k, x in made.items(): wavfile.write(f'{OUT}/{k}.wav', SR, np.round(x*32767).astype(np.int16))

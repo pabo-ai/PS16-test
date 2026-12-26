@@ -4,6 +4,9 @@ Community Sample Library).
 Hats: recordings released under CC0 by Karoryfer (Swirly Drums, Big Rusty
 Drums) and Versilian Studios (Versilian Community Sample Library).
 
+Flute: recording released under CC0 by Versilian Studios (VS Chamber
+Orchestra: Community Edition).
+
 Keys: based on jRhodes3d by Jeffrey Learman, a 1977 Rhodes Mark I.
 https://github.com/sfzinstruments/jlearman.jRhodes3d
 CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
