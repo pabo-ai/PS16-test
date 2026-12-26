@@ -1,10 +1,10 @@
-"""Four dubstep sounds in G minor at 140 BPM. Every sample is computed here:
+"""Dubstep sounds in G minor at 140 BPM. Every sample is computed here:
 no recordings are used. Usage: python3 make_dubstep.py OUTDIR"""
 import sys, os
 import numpy as np
 from scipy.io import wavfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from make_boom2 import SR, T, bp, peak, tape, pad, wet, finish, kick
+from make_boom2 import SR, T, bp, peak, tape, pad, wet, finish
 BEAT = 60/140; unit = lambda x: x/np.abs(x).max(); hz = lambda m: 440*2**((m-69)/12)
 
 def saw(ph, f):                      # band-limited: harmonics stop below 15 kHz
@@ -29,18 +29,28 @@ def bass_drop():
     x = peak(bp(x, 95), 900, 2.5, .8)*(.35+.65*w)
     return finish(.8*unit(x)+.55*np.sin(ph), dur, 28, 9000, .03)
 
-def growl():
-    """A bass that talks: two moving resonances sing ow-ah-ee over a clean sub.
-    The mouth does the work, so it needs no heavy distortion."""
-    dur = 4*BEAT; t = T(dur); b = t/BEAT; f = hz(31+4*np.exp(-t/.04)); ph = 2*np.pi*np.cumsum(f)/SR
-    x = saw(ph, f)+.7*saw(ph*1.006+2, f)+.5*np.sin(2*ph+1.5*np.sin(ph))
-    w = .5-.5*np.cos(2*np.pi*2*b)                                # one word every half beat
-    e = np.where(np.floor(b*2) % 4 == 3, 1.0, .55)*w              # every fourth opens to "ee"
-    mouth = lambda a, m, z: a*(m/a)**np.clip(2*e, 0, 1)*(z/m)**np.clip(2*e-1, 0, 1)
-    x = tape(unit(x), 1.1, .06)
-    y = unit(lowpass(x, mouth(260, 680, 340), 4.5, True))+.7*unit(lowpass(x, mouth(620, 1150, 2100), 6, True))
-    y = y+.35*unit(lowpass(x, 300+1500*w, 1.2)); y = bp(tape(unit(y), .9, .05), 100, 5500, 1)*(.45+.55*w)
-    return finish(.85*unit(y)+.46*np.sin(ph), dur, 28, 6500, .03)
+def growl(rough=.35, fm=1.2, rates=(4, 4, 4, 4), top=880, seed=3):
+    """Snarling bass. The dirt is in the source (detuned saws, a rasp at half the
+    pitch, a little breath) and one filter rakes over it AFTER the drive, so the
+    fuzz never piles up on top. rough: rasp; fm: metal; rates: snarls per beat."""
+    r = np.random.default_rng(seed); dur = 4*BEAT; t = T(dur); b = t/BEAT
+    jit = bp(r.standard_normal(len(t)), hi=60); jit *= .0035/jit.std()      # a throat is never steady
+    f = hz(31+5*np.exp(-t/.03))*(1+jit*rough*2); ph = 2*np.pi*np.cumsum(f)/SR
+    x = np.zeros_like(t)
+    for d, a in ((-.17, .7), (-.06, 1), (.05, 1), (.19, .7)):
+        q = ph*2**(d/12)+r.uniform(0, 6.28); x += a*saw(q+fm*.5*np.sin(2*ph+.4), f)
+    x += .8*np.sin(3*ph+fm*2*np.sin(ph*1.003)+fm*np.sin(5*ph))             # metal
+    x = unit(x)*(1-rough*(.5+.5*np.sin(ph/2+.6*np.sin(ph))))                # rasp: every other cycle weaker
+    x = np.tanh(2.2*unit(x)); br = bp(r.standard_normal(len(t)), 300, 3000)
+    x = x+.10*rough*br/br.std()*np.abs(x)
+    n = np.minimum(b.astype(int), 3); w = .5-.5*np.cos(2*np.pi*np.cumsum(np.array(rates)[n])/SR/BEAT)
+    k = np.floor(np.cumsum(np.array(rates)[n])/SR/BEAT).astype(int)
+    hi = top*np.array([1, .72, 1.25, .8])[k % 4]                             # no two snarls alike
+    fc = 230*(hi/230)**(w**.9)
+    y = .8*unit(lowpass(lowpass(x, fc, 3.2), 3*fc+600, .8))+.32*unit(lowpass(x, 2.3*fc, 2, True))
+    y = bp(y, 120, 5000, 1); y = peak(unit(y), 480, 2, .8)*(.4+.6*w)
+    return finish(unit(y)+.27*np.sin(ph), dur, 28, 6500, .03)
+GROWLS = {'growl-a': dict(), 'growl-b': dict(rough=.6, fm=2.2, top=1050), 'growl-c': dict(rates=(4, 2, 3, 4), rough=.45, fm=1.5, top=950)}
 
 def chord(ms=.13, dur=.5):
     t = T(dur); x = np.zeros_like(t)
@@ -56,22 +66,16 @@ def dub_stab():
         e = .62*unit(tape(unit(bp(np.r_[np.zeros(n), e[:-n]], 240, 2600-260*i, 1)), 1.3))*np.abs(e).max(); y += e
     return finish(wet(y, .15), dur, 150, 9000, .3)
 
-def rewind():
-    """The DJ grabs the record and spins it back: our own beat, played backwards."""
-    n = int(8*BEAT*SR); r = np.zeros(n)
-    def put(x, b, v): i = int(b*BEAT*SR); r[i:] += v*pad(x, 8*BEAT)[:n-i]
-    for b in (0, 2.5, 4, 5.5): put(kick(), b, .8)
-    for b in (1, 3, 5, 7): put(chord(), b, .5)
-    put(bass_drop(), 0, .6); put(bass_drop(), 4, .6)
-    nz = np.random.default_rng(5).standard_normal(int(.13*SR))*np.exp(-T(.13)[:int(.13*SR)]/.05)
-    for b in (2, 6): put(bp(nz, 1200, 7000), b, .35)
-    dur = 1.65; t = T(dur)
-    v = np.where(t < .09, 1-t/.09*1.6, -(.6+5.2*np.sin(np.pi*np.clip((t-.09)/1.5, 0, 1))**1.2*np.exp(-(t-.09)*.35))*np.clip((1.6-t)/.35, 0, 1))
-    pos = 7.4*BEAT+np.cumsum(v)/SR; x = np.interp(pos*SR % n, np.arange(n), r)
-    rub = bp(np.random.default_rng(6).standard_normal(len(t)), 700, 5000)*np.abs(v)
-    return finish(wet(tape(unit(bp(x, 90, 11000))*np.minimum(1, np.abs(v)+.05), 1.5)+.012*rub, .12), dur, 60, 11000, .08)
+def laser():
+    """A falling zap thrown into the same echo, each repeat darker."""
+    dur = 6*BEAT; t = T(.5); f = 95+2300*np.exp(-t/.055)+260*np.exp(-t/.2); ph = 2*np.pi*np.cumsum(f)/SR
+    x = np.sin(ph+1.3*np.exp(-t/.09)*np.sin(2.01*ph))*np.exp(-t/.13)*(1-np.exp(-t/.0015))
+    x = unit(tape(unit(x), 1.8)); y = pad(x, dur); e = y.copy(); n = int(.75*BEAT*SR)
+    for i in range(6):
+        e = .56*unit(tape(unit(bp(np.r_[np.zeros(n), e[:-n]], 220, 3000-330*i, 1)), 1.2))*np.abs(e).max(); y = y+e
+    return finish(wet(y, .15), dur, 70, 7000, .3)
 
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-    for k, x in {'growl': growl(), 'bass-drop': bass_drop(), 'dub-stab': dub_stab(), 'rewind': rewind()}.items():
+    for k, x in {**{k: growl(**v) for k, v in GROWLS.items()}, 'bass-drop': bass_drop(), 'dub-stab': dub_stab(), 'laser': laser()}.items():
         wavfile.write(f'{out}/{k}.wav', SR, np.round(x*32767).astype(np.int16)); print(k, round(len(x)/SR, 2), 's')
